@@ -126,6 +126,8 @@ type scanOpts struct {
 
 	deviceIDEnv string
 	scanLockDir string
+
+	quiet bool
 }
 
 func registerScanFlags(fs *flag.FlagSet, o *scanOpts) {
@@ -165,6 +167,8 @@ func registerScanFlags(fs *flag.FlagSet, o *scanOpts) {
 	fs.StringVar(&o.deviceIDEnv, "device-id-env", "",
 		"env var holding a stable opaque endpoint/device id (e.g. set by MDM, EDR, or a provisioning script); populates endpoint.device_id when set")
 	fs.StringVar(&o.scanLockDir, "scan-lock-dir", "", "optional lock path in a trusted directory; skip successfully if it already exists")
+
+	fs.BoolVar(&o.quiet, "quiet", false, "suppress info-level diagnostics on stderr (warn and error diagnostics are still emitted)")
 }
 
 // runScan executes the scan subcommand. Returns the process exit code.
@@ -246,6 +250,7 @@ func runScan(args []string) int {
 
 	runID := newRunID()
 	emitter := output.New(recordsW, os.Stderr, runID)
+	emitter.SetQuiet(o.quiet)
 
 	for _, n := range diagNotes {
 		emitter.Diag("info", "", n)
