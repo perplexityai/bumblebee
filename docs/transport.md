@@ -58,7 +58,11 @@ HTTP behavior:
 - Each POST body is NDJSON with `Content-Type: application/x-ndjson`.
 - Batching is line-count based. `--http-batch-size` controls records per POST.
 - HTTPS is required for non-loopback hosts unless `--http-allow-insecure` is set.
-- Bearer tokens and HMAC keys are read from environment variables, not CLI literals.
+- Bearer tokens and HMAC keys can be read from environment variables, not CLI
+  literals. For HMAC, `--http-hmac-key-file` is an alternative to
+  `--http-hmac-key-env`; do not set both. Use a regular, non-symlink file
+  owned by the scan user with mode `0600`. The key must be 1–4096 bytes
+  without NUL or line breaks, including a trailing newline.
 - Non-2xx responses fail the run immediately.
 - `scan_summary.http_batches_attempted`, `http_batches_succeeded`,
   `http_batches_failed`, and `http_last_status` report delivery results seen

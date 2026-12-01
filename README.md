@@ -150,6 +150,11 @@ of `*.json` catalogs (merged non-recursively, all files must share
 suppresses package records while keeping findings. `bumblebee scan --help`
 lists every flag.
 
+Schedulers can opt in to `--scan-lock-dir PATH` to prevent overlapping
+scans. Use a path in a directory controlled by the runner. An existing
+lock causes a successful skip without opening the output sink. After an
+abrupt termination, the runner must check for a stale lock before removing it.
+
 ## Output
 
 Records are NDJSON, one per line. Diagnostics go to stderr as NDJSON. Each
