@@ -76,6 +76,9 @@ func openSink(dest, filePath string, appendMode bool, h sinkHTTPOpts) (io.Writer
 }
 
 func buildHTTPAuth(mode, tokenEnv, keyEnv, keyFile string) (output.HTTPAuth, error) {
+	if keyFile != "" && mode != "hmac-sha256" {
+		return output.HTTPAuth{}, fmt.Errorf("--http-hmac-key-file requires --http-auth=hmac-sha256")
+	}
 	switch mode {
 	case "", "none":
 		return output.HTTPAuth{Mode: "none"}, nil

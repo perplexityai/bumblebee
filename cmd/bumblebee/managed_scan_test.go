@@ -40,6 +40,19 @@ func TestHMACKeySources(t *testing.T) {
 	}
 }
 
+func TestHMACKeyFileRequiresHMACAuth(t *testing.T) {
+	t.Setenv("TEST_BEARER_TOKEN", "test-token")
+	keyFile := filepath.Join(t.TempDir(), "unused-key")
+	for _, mode := range []string{"", "none", "bearer"} {
+		if _, err := buildHTTPAuth(mode, "TEST_BEARER_TOKEN", "", keyFile); err == nil {
+			t.Errorf("auth mode %q accepted an HMAC key file", mode)
+		}
+		if _, err := buildHTTPAuth(mode, "TEST_BEARER_TOKEN", "", ""); err != nil {
+			t.Errorf("auth mode %q without a key file stopped working: %v", mode, err)
+		}
+	}
+}
+
 func TestScanLockCompatibility(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "scan.lock")
 	if err := os.Mkdir(path, 0o700); err != nil {
