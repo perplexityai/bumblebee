@@ -151,9 +151,11 @@ suppresses package records while keeping findings. `bumblebee scan --help`
 lists every flag.
 
 Schedulers can opt in to `--scan-lock-dir PATH` to prevent overlapping
-scans. Use a path in a directory controlled by the runner. An existing
-lock causes a successful skip without opening the output sink. After an
-abrupt termination, the runner must check for a stale lock before removing it.
+scans. Use a path in a directory controlled by the runner. Missing parent
+directories are created with owner-only permissions. Bumblebee can recover
+its own lock when the recorded process no longer exists. If it cannot verify
+that a lock is stale, it skips the scan without opening the output sink.
+Other runners remain responsible for cleaning up their own directory locks.
 
 ## Output
 

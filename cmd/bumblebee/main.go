@@ -192,6 +192,9 @@ func runScan(args []string) int {
 		return 2
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	if o.scanLockDir != "" {
 		release, err := acquireScanLock(o.scanLockDir)
 		if err != nil {
@@ -220,6 +223,10 @@ func runScan(args []string) int {
 		}
 	}
 
+	if ctx.Err() != nil {
+		fmt.Fprintln(os.Stderr, "scan interrupted before opening output")
+		return 1
+	}
 	recordsW, closeFn, err := openSink(o.outputDest, o.outputFile, o.appendFile, sinkHTTPOpts{
 		URL:       o.httpURL,
 		AuthMode:  o.httpAuth,
@@ -259,15 +266,6 @@ func runScan(args []string) int {
 		Endpoint:       ep,
 		Profile:        o.profile,
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	go func() {
-		<-sigCh
-		cancel()
-	}()
 
 	cfg := scanner.Config{
 		Profile:      o.profile,

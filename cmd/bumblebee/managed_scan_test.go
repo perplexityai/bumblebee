@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -97,4 +98,81 @@ func TestScanLockCompatibility(t *testing.T) {
 	if _, err := os.Lstat(path); !os.IsNotExist(err) {
 		t.Fatalf("lock was not removed: %v", err)
 	}
+}
+
+func TestScanLockCreatesParent(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing", "nested", "scan.lock")
+	release, err := acquireScanLock(path)
+	if err != nil || release == nil {
+		t.Fatalf("failed to acquire lock: %v", err)
+	}
+	defer release()
+	info, err := os.Stat(filepath.Dir(path))
+	if err != nil || info.Mode().Perm()&0o077 != 0 {
+		t.Fatalf("lock parent was not created with owner-only permissions: %v", err)
+	}
+}
+
+func TestScanLockRecoversAfterProcessExit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "scan.lock")
+	child := exec.Command(os.Args[0], "-test.run=^TestScanLockChild$")
+	child.Env = append(os.Environ(), "TEST_SCAN_LOCK_PATH="+path)
+	if err := child.Run(); err == nil {
+		t.Fatal("lock owner unexpectedly exited successfully")
+	}
+	target, err := os.Readlink(path)
+	if err != nil {
+		t.Fatalf("child did not publish a lock: %v", err)
+	}
+	stage := filepath.Join(filepath.Dir(path), target)
+	pid, err := os.ReadFile(filepath.Join(stage, "pid"))
+	if err != nil || string(pid) != strconv.Itoa(child.Process.Pid)+"\n" {
+		t.Fatalf("child did not record its PID: %v", err)
+	}
+
+	type attempt struct {
+		release func()
+		err     error
+	}
+	const contenders = 8
+	start := make(chan struct{})
+	results := make(chan attempt, contenders)
+	for range contenders {
+		go func() {
+			<-start
+			release, err := acquireScanLock(path)
+			results <- attempt{release, err}
+		}()
+	}
+	close(start)
+	winners := 0
+	for range contenders {
+		result := <-results
+		if result.err != nil {
+			t.Errorf("lock acquisition failed: %v", result.err)
+		}
+		if result.release != nil {
+			winners++
+			defer result.release()
+		}
+	}
+	if winners != 1 {
+		t.Fatalf("got %d successful acquisitions, want one", winners)
+	}
+	if _, err := os.Lstat(stage); !os.IsNotExist(err) {
+		t.Fatalf("stale lock directory was not removed: %v", err)
+	}
+}
+
+func TestScanLockChild(t *testing.T) {
+	path := os.Getenv("TEST_SCAN_LOCK_PATH")
+	if path == "" {
+		return
+	}
+	release, err := acquireScanLock(path)
+	if err != nil || release == nil {
+		t.Fatalf("child couldn't acquire lock: %v", err)
+	}
+	// Exit without running the lock cleanup.
+	os.Exit(3)
 }
