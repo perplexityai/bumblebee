@@ -13,7 +13,8 @@
 // enumerated affected[].versions convert directly. An affected entry
 // whose ranges declare that every version is affected (a SEMVER or
 // ECOSYSTEM range with a single introduced:"0" event) is emitted as the
-// any-version entry ["*"] (schema v0.2). Entries with only bounded
+// any-version entry ["*"] (schema v0.2), whether or not it also lists
+// enumerated versions. Entries with only bounded
 // ranges and no enumerated versions have nothing exact to match against
 // and are still skipped.
 package osv
@@ -313,16 +314,19 @@ func (r Record) toEntries(opts Options, st *Stats) []CatalogEntry {
 			continue
 		}
 		k := key{eco, name}
-		if len(a.Versions) == 0 {
-			if !a.allVersions() {
-				st.SkippedNoVersions++
-				continue
-			}
+		// OSV's affected set is the union of ranges and versions, so an
+		// all-versions range covers every version even when the entry
+		// also enumerates some.
+		if a.allVersions() {
 			if _, seen := versions[k]; !seen {
 				versions[k] = map[string]struct{}{}
 				order = append(order, k)
 			}
 			anyVersion[k] = true
+			continue
+		}
+		if len(a.Versions) == 0 {
+			st.SkippedNoVersions++
 			continue
 		}
 		set, seen := versions[k]

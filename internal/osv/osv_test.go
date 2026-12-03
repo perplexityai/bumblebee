@@ -285,6 +285,41 @@ func TestConvertAllVersionsWinsOverEnumerated(t *testing.T) {
 	}
 }
 
+// TestConvertAllVersionsWithVersionsInSameAffected: OSV's affected set is
+// the union of ranges and versions, so a single affected entry carrying
+// both an enumerated versions list and an introduced:"0" range covers
+// every version and emits ["*"] (issue #90, e.g. MAL-2026-18437). A
+// bounded range next to a versions list still emits the listed versions.
+func TestConvertAllVersionsWithVersionsInSameAffected(t *testing.T) {
+	records := []Record{
+		{ID: "MAL-both", Affected: []Affected{{
+			Package:  Package{Ecosystem: "npm", Name: "atlassian-wallboard-plugin"},
+			Ranges:   []Range{{Type: "SEMVER", Events: []map[string]string{{"introduced": "0"}}}},
+			Versions: []string{"10.0.0"},
+		}}},
+		{ID: "MAL-bounded", Affected: []Affected{{
+			Package:  Package{Ecosystem: "npm", Name: "bounded"},
+			Ranges:   []Range{{Type: "SEMVER", Events: []map[string]string{{"introduced": "0"}, {"fixed": "2.0.0"}}}},
+			Versions: []string{"1.0.0", "1.1.0"},
+		}}},
+	}
+	entries, st := Convert(records, Options{})
+	got := map[string][]string{}
+	for _, e := range entries {
+		got[e.ID] = e.Versions
+	}
+	want := map[string][]string{
+		"MAL-both":    {"*"},
+		"MAL-bounded": {"1.0.0", "1.1.0"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("versions by id = %v, want %v", got, want)
+	}
+	if st.AnyVersionEntries != 1 {
+		t.Errorf("AnyVersionEntries = %d, want 1", st.AnyVersionEntries)
+	}
+}
+
 // TestRoundTripAnyVersion: a generated any-version entry survives
 // exposure.LoadFile and matches an arbitrary discovered version.
 func TestRoundTripAnyVersion(t *testing.T) {
