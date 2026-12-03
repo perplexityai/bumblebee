@@ -443,3 +443,31 @@ func TestParseRejectsAnyVersionInOldSchema(t *testing.T) {
 		t.Fatal(`expected error for "*" under schema_version 0.1.0`)
 	}
 }
+
+// npm treats legacy mixed-case names as distinct packages: the advisory
+// for "Orchestrator" must not flag the unrelated "orchestrator".
+func TestMatchNPMIsCaseSensitive(t *testing.T) {
+	c, err := Parse([]byte(`{"schema_version":"0.2.0","entries":[
+		{"id":"MAL-2025-28475","ecosystem":"npm","package":"Orchestrator","versions":["*"]},
+		{"id":"pypi-1","ecosystem":"pypi","package":"Requests","versions":["2.31.0"]}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lower := model.Record{Ecosystem: "npm", PackageName: "orchestrator", NormalizedName: "orchestrator", Version: "0.3.8"}
+	if e, _ := c.Match(lower); e != nil {
+		t.Fatalf("lowercase orchestrator matched %q; npm names are case-sensitive", e.ID)
+	}
+
+	exact := model.Record{Ecosystem: "npm", PackageName: "Orchestrator", NormalizedName: "orchestrator", Version: "0.0.1-security"}
+	if e, _ := c.Match(exact); e == nil || e.ID != "MAL-2025-28475" {
+		t.Fatalf("expected exact-case hit, got %v", e)
+	}
+
+	// PyPI keeps PEP 503 normalization regardless of the record's case.
+	py := model.Record{Ecosystem: "pypi", PackageName: "REQUESTS", NormalizedName: "requests", Version: "2.31.0"}
+	if e, _ := c.Match(py); e == nil || e.ID != "pypi-1" {
+		t.Fatalf("expected pypi hit after normalization, got %v", e)
+	}
+}
