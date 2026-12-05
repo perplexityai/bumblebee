@@ -71,6 +71,7 @@ func parseGemfileLock(data []byte) []gemEntry {
 	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 	section := ""
 	inSpecs := false
+	seen := make(map[string]struct{})
 	for sc.Scan() {
 		raw := sc.Text()
 		trim := strings.TrimSpace(raw)
@@ -100,9 +101,17 @@ func parseGemfileLock(data []byte) []gemEntry {
 		// Top-level gem line: exactly 4 spaces of indent.
 		if strings.HasPrefix(raw, "    ") && !strings.HasPrefix(raw, "      ") {
 			name, ver := parseGemfileLockSpec(trim)
-			if name != "" && ver != "" {
-				out = append(out, gemEntry{name: name, version: ver, section: section})
+			if name == "" || ver == "" {
+				continue
 			}
+			// A multi-platform lockfile lists one line per platform
+			// variant of the same gem version; emit it once.
+			key := name + "\x00" + ver
+			if _, dup := seen[key]; dup {
+				continue
+			}
+			seen[key] = struct{}{}
+			out = append(out, gemEntry{name: name, version: ver, section: section})
 		}
 	}
 	return out
@@ -115,8 +124,16 @@ func parseGemfileLockSpec(s string) (string, string) {
 	if m == nil {
 		return "", ""
 	}
-	// Gemfile.lock version field may be "1.2.3" or "1.2.3-x86_64-linux".
-	return m[1], strings.TrimSpace(m[2])
+	// Gemfile.lock version field may be "1.2.3" or, for a platform-specific
+	// gem, "1.2.3-x86_64-linux". Bundler's lockfile parser splits this at
+	// the first "-": the version is the part before it and the rest is the
+	// platform. Keep only the version so it matches catalog entries and the
+	// installed gemspec record for the same gem.
+	ver := strings.TrimSpace(m[2])
+	if i := strings.IndexByte(ver, '-'); i >= 0 {
+		ver = ver[:i]
+	}
+	return m[1], ver
 }
 
 // IsInstalledGemspec returns (true, gemsDir) for paths under
