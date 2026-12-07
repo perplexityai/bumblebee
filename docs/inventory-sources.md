@@ -29,12 +29,59 @@ Each scan profile reads from a different slice of the sources below:
 
 | Profile     | Sources walked                                                                                                                                                                                                |
 |-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `baseline` | Homebrew `Cellar` / `Caskroom` install metadata and lib prefixes; `/Library/Python`; Linux system Python (`/usr/lib/python*`, plus `/usr/local/lib`); user Python (`~/.local/lib/python*`, `~/.local/share/pipx/venvs`, `pyenv`, uv environments in `~/.cache/uv`); language version managers (`asdf`, `nvm`, `rbenv`, `rvm`); `~/.cargo`; `~/go`; editor-extension trees; MCP config locations; agent-skill lock locations (`~/.agents`, `$XDG_STATE_HOME/skills`); per-profile browser-extension trees (Chromium-family + Firefox-family, including common snap/flatpak paths). No project trees.   |
+| `baseline` | Homebrew `Cellar` / `Caskroom` install metadata and lib prefixes; `/Library/Python`; Linux system Python (`/usr/lib/python*`, plus `/usr/local/lib`); user Python (`~/.local/lib/python*`, `~/.local/share/pipx/venvs`, `pyenv`, uv environments in `~/.cache/uv`); language version managers (`asdf`, `nvm`, `rbenv`, `rvm`); `~/.cargo`; `~/go`; standard Maven and Gradle coordinate caches; editor-extension trees; MCP config locations; agent-skill lock locations (`~/.agents`, `$XDG_STATE_HOME/skills`); per-profile browser-extension trees (Chromium-family + Firefox-family, including common snap/flatpak paths). No project trees.   |
 | `project`   | Configured developer/project roots (`~/code`, `~/src`, `~/Developer`, `~/Projects`, `~/workspace`, and any explicit `--root`). All ecosystem parsers below apply within those trees.                            |
-| `deep`      | Operator-supplied roots, typically a bare home directory during a campaign, plus the uv environments in `~/.cache/uv` of each home a broad root covers. Same ecosystem parsers; recommended only in combination with `--exposure-catalog` to emit `record_type=finding` records. |
+| `deep`      | Operator-supplied roots, typically a bare home directory during a campaign, plus the uv environments in `~/.cache/uv` and standard Maven/Gradle cache roots of each home a broad root covers. Same ecosystem parsers; recommended only in combination with `--exposure-catalog` to emit `record_type=finding` records. |
 
 The `source_type` values emitted are the same across profiles. What
 changes is the population of files the walker visits.
+
+## Maven / Gradle coordinate caches
+
+Only these standard layouts are enumerated:
+
+- `~/.m2/repository/<group path>/<artifact>/<base version>/<artifact>-<version>[-<classifier>].<extension>`.
+- `~/.gradle/caches/modules-2/files-2.1/<group>/<artifact>/<version>/<checksum>/<artifact>-<version>[-<classifier>].<extension>`.
+
+The group path in Maven is joined with dots; Gradle keeps the dotted group as
+one component. Coordinates are emitted as case-preserving `group:artifact`, with
+the observed version directory unchanged. Standard timestamped Maven SNAPSHOT
+filenames are recognized while retaining the base `*-SNAPSHOT` directory version;
+no timestamp is guessed to be a release version. Classifier and checksum variants
+in one version directory produce one observation using a deterministic file marker.
+
+These are **local repository/cache observations**, not evidence of a dependency
+being installed, executed, or currently used by a project. Maven's local repository
+holds both remote downloads and locally built artifacts. A POM-only coordinate is
+included as cached descriptor presence; it does not prove a binary was downloaded.
+Records use `install_scope: "cache"`, leave `direct_dependency` and `project_path`
+unset, and distinguish `source_type: "maven-local-repository"` from `"gradle-cache"`.
+`package_manager` is respectively `maven` or `gradle`; `source_file` identifies the
+selected filename marker. High confidence refers to the observed coordinate/layout,
+not artifact integrity or provenance. Findings are catalog matches to that presence.
+
+No JAR, POM, build script, settings, or binary metadata contents are read or hashed.
+A nonempty regular file with an expected artifact filename is required. Empty,
+zero-byte, symlink, failed-download (`.lastUpdated`, `.part`, `.tmp`), signature-only,
+checksum-only and bookkeeping entries do not establish a coordinate observation.
+File size limits do not constrain artifact size because no contents are opened.
+Directory traversal honors exclusions and scan cancellation, never follows symlinks,
+stops at Maven version directories with evidence, and bounds Maven traversal to 32
+components below the repository (deeper subtrees are skipped with a diagnostic).
+Gradle traversal stops at checksum-directory files. Filename presence is not a
+cryptographic completeness check; manually planted/corrupt files may still qualify.
+
+Baseline adds only the two cache roots, and deep home scans discover those same
+roots without opening the rest of `.m2` or `.gradle`. Project scans do not add global
+caches, but explicit `--root` paths matching the layouts above work. Existing broad
+cache exclusions remain intact; operator `--exclude` entries, including `.m2` and
+`.gradle`, still win. `--ecosystem maven` selects both package managers.
+
+Automatic discovery of custom/split Maven repositories, alternate `GRADLE_USER_HOME`
+and project lockfiles is not implemented. Nothing executes Maven, Gradle or plugins.
+See the official [Maven layout](https://maven.apache.org/repositories/layout.html),
+[Maven local repository](https://maven.apache.org/resolver/local-repository.html),
+and [Gradle cache documentation](https://docs.gradle.org/current/userguide/dependency_caching.html).
 
 ## Homebrew
 
@@ -662,7 +709,7 @@ strong installed-state correlation tooling today.
 ## Not currently covered
 
 - Cargo (`Cargo.lock`).
-- Maven / Gradle (`pom.xml`, lockfiles).
+- Maven / Gradle project dependency graphs (`pom.xml`, build files, lockfiles); cache coordinates are covered as described above.
 - NuGet (`packages.lock.json`).
 - Hex (`mix.lock`).
 - Swift PM (`Package.resolved`).

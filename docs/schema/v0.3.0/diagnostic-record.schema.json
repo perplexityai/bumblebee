@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/perplexityai/bumblebee/docs/schema/v0.3.0/diagnostic-record.schema.json",
+  "title": "bumblebee diagnostic record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_type",
+    "record_id",
+    "run_id",
+    "time",
+    "level",
+    "message"
+  ],
+  "properties": {
+    "record_type": { "const": "diagnostic" },
+    "record_id": { "type": "string", "pattern": "^diagnostic:[0-9a-f]{64}$" },
+    "run_id": { "type": "string" },
+    "time": { "type": "string", "format": "date-time" },
+    "level": { "enum": ["debug", "info", "warn", "error"] },
+    "path": { "type": "string" },
+    "message": { "type": "string" }
+  }
+}

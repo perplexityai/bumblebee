@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/perplexityai/bumblebee/docs/schema/v0.3.0/scan-summary.schema.json",
+  "title": "bumblebee scan summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_type",
+    "record_id",
+    "schema_version",
+    "scanner_name",
+    "scanner_version",
+    "run_id",
+    "scan_time",
+    "end_time",
+    "endpoint",
+    "profile",
+    "status",
+    "package_records_emitted",
+    "findings_emitted",
+    "duplicates",
+    "diagnostics_count",
+    "files_considered",
+    "timed_out",
+    "duration_ms"
+  ],
+  "properties": {
+    "record_type": { "const": "scan_summary" },
+    "record_id": { "type": "string", "pattern": "^scan_summary:[0-9a-f]{64}$" },
+    "schema_version": { "const": "0.3.0" },
+    "scanner_name": { "const": "bumblebee" },
+    "scanner_version": { "type": "string" },
+    "run_id": { "type": "string" },
+    "scan_time": { "type": "string", "format": "date-time" },
+    "end_time": { "type": "string", "format": "date-time" },
+    "endpoint": { "$ref": "package-record.schema.json#/$defs/endpoint" },
+    "profile": { "enum": ["baseline", "project", "deep"] },
+    "status": { "enum": ["complete", "partial", "error"] },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind"],
+        "properties": {
+          "path": { "type": "string" },
+          "kind": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer" }
+    },
+    "package_records_emitted": { "type": "integer", "minimum": 0 },
+    "package_records_suppressed": { "type": "integer", "minimum": 0 },
+    "findings_emitted": { "type": "integer", "minimum": 0 },
+    "duplicates": { "type": "integer", "minimum": 0 },
+    "diagnostics_count": { "type": "integer", "minimum": 0 },
+    "files_considered": { "type": "integer", "minimum": 0 },
+    "timed_out": { "type": "boolean" },
+    "duration_ms": { "type": "integer", "minimum": 0 },
+    "http_batches_attempted": { "type": "integer", "minimum": 0 },
+    "http_batches_succeeded": { "type": "integer", "minimum": 0 },
+    "http_batches_failed": { "type": "integer", "minimum": 0 },
+    "http_last_status": { "type": "integer", "minimum": 0 },
+    "error": { "type": "string" }
+  }
+}

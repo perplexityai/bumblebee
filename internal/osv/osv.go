@@ -38,7 +38,7 @@ import (
 var idShape = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,128}$`)
 
 // Catalog is the exposure-catalog document this package emits, matching
-// docs/schema/v0.2.0/exposure-catalog.schema.json with a leading
+// docs/schema/v0.3.0/exposure-catalog.schema.json with a leading
 // `_comment` recording provenance.
 type Catalog struct {
 	SchemaVersion string         `json:"schema_version"`
@@ -206,9 +206,10 @@ type Stats struct {
 // (https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt) to
 // the lowercased values Bumblebee emits on records, so a generated entry
 // matches the scanner's output. Only the registries Bumblebee inventories
-// by package version are mapped; others (crates.io, NuGet, Maven, VSCode,
+// by package version are mapped; others (crates.io, NuGet,
 // Linux distros, ...) have no equivalent and their records are skipped.
 var ecosystemMap = map[string]string{
+	"Maven":     "maven",
 	"npm":       "npm",
 	"PyPI":      "pypi",
 	"Go":        "go",

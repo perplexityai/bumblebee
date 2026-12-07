@@ -25,7 +25,7 @@
 // emitted with versions ["*"]; records with only bounded ranges and no
 // enumerated versions are skipped — see internal/osv.
 //
-// The output validates against docs/schema/v0.2.0/exposure-catalog.schema.json
+// The output validates against docs/schema/v0.3.0/exposure-catalog.schema.json
 // and is consumed by `bumblebee scan --exposure-catalog`.
 package main
 
@@ -53,7 +53,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("osvcatalog", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	out := fs.String("o", "", "output catalog path (default stdout)")
-	ecoFlag := fs.String("ecosystem", "", "restrict to these Bumblebee ecosystems (comma-separated: npm,pypi,go,rubygems,packagist,editor-extension)")
+	ecoFlag := fs.String("ecosystem", "", "restrict to these Bumblebee ecosystems (comma-separated: npm,pypi,go,rubygems,packagist,editor-extension,maven)")
 	maxFileSize := fs.Int64("max-file-size", 5*1024*1024, "max bytes to read from any single OSV JSON record")
 	source := fs.String("source", "", "optional provenance label (e.g. repo URL or snapshot date) stamped into the generated catalog's _comment")
 	fs.Usage = func() {

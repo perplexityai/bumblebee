@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/perplexityai/bumblebee/internal/model"
 )
 
 // writeZip creates a zip at path containing name->body entries.
@@ -65,7 +67,7 @@ func TestRunFromZip(t *testing.T) {
 	if err := json.Unmarshal(data, &cat); err != nil {
 		t.Fatalf("output is not valid JSON: %v", err)
 	}
-	if cat.SchemaVersion != "0.2.0" {
+	if cat.SchemaVersion != model.SchemaVersion {
 		t.Errorf("schema_version = %q", cat.SchemaVersion)
 	}
 	// Malicious-only by default: only MAL-2024-1, not the GHSA vuln.

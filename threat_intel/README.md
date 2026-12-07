@@ -59,7 +59,9 @@ go run ./tools/osvcatalog -o threat_intel/osv-npm-malicious.json npm/all.zip
 Each input path can be a directory tree, an OSV `all.zip` archive, or a
 single `.json` record. Supported OSV ecosystems map to Bumblebee as:
 `npm`, `PyPI` → `pypi`, `Go` → `go`, `RubyGems` → `rubygems`,
-`Packagist` → `packagist`, `VSCode` → `editor-extension`. Records whose
+`Packagist` → `packagist`, `VSCode` → `editor-extension`, `Maven` → `maven`.
+Maven coordinates preserve case and match cache/local-repository presence, not
+project dependency membership or execution. Records whose
 ranges declare all versions affected (a single `introduced: "0"` event)
 are emitted with `"versions": ["*"]`; records with only bounded ranges
 and no enumerated `affected[].versions` are skipped. Output is

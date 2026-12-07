@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/perplexityai/bumblebee/docs/schema/v0.3.0/package-record.schema.json",
+  "title": "bumblebee package record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_type",
+    "record_id",
+    "schema_version",
+    "scanner_name",
+    "scanner_version",
+    "run_id",
+    "scan_time",
+    "endpoint",
+    "profile",
+    "ecosystem",
+    "package_name",
+    "normalized_name",
+    "version",
+    "source_type",
+    "source_file",
+    "has_lifecycle_scripts",
+    "confidence"
+  ],
+  "properties": {
+    "record_type": { "const": "package" },
+    "record_id": { "type": "string", "pattern": "^package:[0-9a-f]{64}$" },
+    "schema_version": { "const": "0.3.0" },
+    "scanner_name": { "const": "bumblebee" },
+    "scanner_version": { "type": "string" },
+    "run_id": { "type": "string" },
+    "scan_time": { "type": "string", "format": "date-time" },
+    "endpoint": { "$ref": "#/$defs/endpoint" },
+    "profile": { "enum": ["baseline", "project", "deep"] },
+    "ecosystem": {
+      "enum": ["maven", "npm", "pypi", "go", "rubygems", "packagist", "mcp", "editor-extension", "browser-extension", "homebrew", "agent-skill"]
+    },
+    "package_name": { "type": "string" },
+    "normalized_name": { "type": "string" },
+    "version": { "type": "string" },
+    "project_path": { "type": "string" },
+    "root_kind": { "type": "string" },
+    "install_scope": { "type": "string" },
+    "package_manager": { "type": "string" },
+    "source_type": { "type": "string" },
+    "source_file": { "type": "string" },
+    "direct_dependency": { "type": "boolean" },
+    "has_lifecycle_scripts": { "type": "boolean" },
+    "lifecycle_scripts": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "requested_spec": { "type": "string" },
+    "server_name": { "type": "string" }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostname", "os", "arch", "username", "uid"],
+      "properties": {
+        "hostname": { "type": "string" },
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "username": { "type": "string" },
+        "uid": { "type": "string" },
+        "device_id": { "type": "string" }
+      }
+    }
+  }
+}
