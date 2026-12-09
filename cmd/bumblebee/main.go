@@ -140,7 +140,7 @@ func registerScanFlags(fs *flag.FlagSet, o *scanOpts) {
 
 	fs.StringVar(&o.exposureCatalog, "exposure-catalog", "",
 		"path to a JSON exposure catalog file, or a directory containing one or more *.json catalogs (merged non-recursively). Matches emit record_type=finding alongside packages. Matching is by exact (ecosystem, normalized_name, version); an entry with versions [\"*\"] matches any version. The catalog is package-presence criteria only; it is NOT an EDR IOC feed.")
-	fs.Int64Var(&o.maxCatalogSize, "max-catalog-size", 64*1024*1024,
+	fs.Int64Var(&o.maxCatalogSize, "max-catalog-size", 256*1024*1024,
 		"max bytes to read from any single exposure catalog file (0 = unbounded). Applied per file when --exposure-catalog is a directory.")
 	fs.BoolVar(&o.findingsOnly, "findings-only", false,
 		"require --exposure-catalog and suppress only record_type=package output while still emitting findings, scan_summary, and diagnostics")
