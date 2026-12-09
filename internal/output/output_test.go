@@ -123,6 +123,29 @@ func TestDiagQuietSuppressesInfo(t *testing.T) {
 	}
 }
 
+func TestDiagQuietSuppressesDebug(t *testing.T) {
+	var diags bytes.Buffer
+	e := New(io.Discard, &diags, "run-1")
+	e.SetQuiet(true)
+	e.Diag("debug", "/Users/x/Library/Mail", "open: permission denied")
+	if diags.Len() != 0 {
+		t.Fatalf("quiet mode wrote debug diagnostic: %q", diags.String())
+	}
+	if e.Diagnostics != 1 {
+		t.Fatalf("Diagnostics=%d, want 1 (debug still counted)", e.Diagnostics)
+	}
+}
+
+func TestDiagQuietKeepsUnknownLevels(t *testing.T) {
+	var diags bytes.Buffer
+	e := New(io.Discard, &diags, "run-1")
+	e.SetQuiet(true)
+	e.Diag("fatal", "", "unrecognized level must not be hidden")
+	if !strings.Contains(diags.String(), `"level":"fatal"`) {
+		t.Fatalf("quiet mode dropped an unrecognized level: %q", diags.String())
+	}
+}
+
 func TestDiagQuietStillEmitsWarnAndError(t *testing.T) {
 	var diags bytes.Buffer
 	e := New(io.Discard, &diags, "run-1")

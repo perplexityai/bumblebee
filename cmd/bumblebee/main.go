@@ -168,7 +168,9 @@ func registerScanFlags(fs *flag.FlagSet, o *scanOpts) {
 		"env var holding a stable opaque endpoint/device id (e.g. set by MDM, EDR, or a provisioning script); populates endpoint.device_id when set")
 	fs.StringVar(&o.scanLockDir, "scan-lock-dir", "", "optional lock path in a trusted directory; skip successfully if it already exists")
 
-	fs.BoolVar(&o.quiet, "quiet", false, "suppress info-level diagnostics on stderr (warn and error diagnostics are still emitted)")
+	fs.BoolVar(&o.quiet, "quiet", false,
+		"suppress routine debug- and info-level stderr diagnostics, including the final scan complete line; warn and error diagnostics, records, scan_summary, and exit codes are unchanged")
+	fs.BoolVar(&o.quiet, "q", false, "shorthand for --quiet")
 }
 
 // runScan executes the scan subcommand. Returns the process exit code.
@@ -206,7 +208,11 @@ func runScan(args []string) int {
 			return 2
 		}
 		if release == nil {
-			fmt.Fprintln(os.Stderr, "another Bumblebee run holds the scan lock; skipping")
+			// A held lock is a routine outcome for overlapping
+			// scheduled runs (exit 0), so treat it like info.
+			if !o.quiet {
+				fmt.Fprintln(os.Stderr, "another Bumblebee run holds the scan lock; skipping")
+			}
 			return 0
 		}
 		defer release()

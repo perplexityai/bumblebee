@@ -58,8 +58,10 @@ func New(records, diags io.Writer, runID string) *Emitter {
 	}
 }
 
-// SetQuiet suppresses info-level diagnostics on the diagnostics writer.
-// Warn and error diagnostics are still emitted.
+// SetQuiet suppresses routine (debug- and info-level) diagnostics on the
+// diagnostics writer. Warn, error, and any unrecognized level are still
+// emitted. Suppressed diagnostics are still counted in Diagnostics, so
+// scan_summary.diagnostics_count is the same with or without quiet mode.
 func (e *Emitter) SetQuiet(quiet bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -141,7 +143,7 @@ func (e *Emitter) Diag(level, path, msg string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.Diagnostics++
-	if e.quiet && level == "info" {
+	if e.quiet && isRoutineLevel(level) {
 		return
 	}
 	d := model.Diagnostic{
@@ -171,4 +173,15 @@ func (e *Emitter) SinkStats() SinkStats {
 		return s.Stats()
 	}
 	return SinkStats{}
+}
+
+// isRoutineLevel reports whether a diagnostic level is routine noise that
+// quiet mode drops. Unknown levels are not routine, so a new or misspelled
+// level is never hidden by accident.
+func isRoutineLevel(level string) bool {
+	switch level {
+	case "debug", "info":
+		return true
+	}
+	return false
 }
