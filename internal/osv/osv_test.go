@@ -46,6 +46,7 @@ func TestConvertMaliciousOnlyByDefault(t *testing.T) {
 
 func TestMapEcosystem(t *testing.T) {
 	supported := map[string]string{
+		"Maven":        "maven",
 		"npm":          "npm",
 		"PyPI":         "pypi",
 		"Go":           "go",
@@ -62,7 +63,7 @@ func TestMapEcosystem(t *testing.T) {
 	}
 	// OSV identifiers are case-sensitive and several ecosystems have no
 	// Bumblebee equivalent; none of these must map.
-	for _, osvEco := range []string{"pypi", "NPM", "crates.io", "NuGet", "Maven", "vscode", "Debian:11", ""} {
+	for _, osvEco := range []string{"pypi", "NPM", "crates.io", "NuGet", "maven", "vscode", "Debian:11", ""} {
 		if got, ok := mapEcosystem(osvEco); ok {
 			t.Errorf("mapEcosystem(%q) = (%q, true), want no mapping", osvEco, got)
 		}

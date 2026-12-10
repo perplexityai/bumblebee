@@ -238,6 +238,11 @@ func baselineHomeCandidates(home string) []scanner.Root {
 	var out []scanner.Root
 	add := func(p, kind string) { out = append(out, scanner.Root{Path: p, Kind: kind}) }
 
+	// Coordinate-cache observations are separate from installed environments.
+	for _, r := range mavenCacheRoots(home) {
+		add(r.Path, r.Kind)
+	}
+
 	// Language toolchain / version manager install roots — installed
 	// packages live under these, but a developer's source tree does not.
 	add(filepath.Join(home, "go"), model.RootKindUserPackage)
@@ -313,7 +318,7 @@ func baselineHomeCandidates(home string) []scanner.Root {
 	return out
 }
 
-// deepNestedPackageRoots returns installed package trees inside directories
+// deepNestedPackageRoots returns installed environments and coordinate caches inside directories
 // that DefaultExcludes intentionally skips. These roots are walked before a
 // broad deep root so an exposure scan can inspect them without opening the
 // rest of the excluded directory.
@@ -322,7 +327,8 @@ func deepNestedPackageRoots(explicit, excludes []string) []scanner.Root {
 	seen := make(map[string]struct{})
 	for _, root := range explicit {
 		for _, home := range homesCoveredByDeepRoot(root) {
-			for _, candidate := range uvToolEnvironmentRoots(home) {
+			cacheRoots, _ := filterExistingRoots(mavenCacheRoots(home))
+			for _, candidate := range append(uvToolEnvironmentRoots(home), cacheRoots...) {
 				if walk.ExcludedBetween(root, candidate.Path, excludes) {
 					continue
 				}
@@ -789,5 +795,14 @@ func filterExistingRoots(candidates []scanner.Root) ([]scanner.Root, []string) {
 	return present, []string{
 		fmt.Sprintf("default roots: %d present, %d candidate paths absent (use --root to override)",
 			len(present), skipped),
+	}
+}
+
+// Cache roots deliberately bypass only the broad default manager exclusions.
+// Scanner enumeration still honors user exclusions and never walks other cache trees.
+func mavenCacheRoots(home string) []scanner.Root {
+	return []scanner.Root{
+		{Path: filepath.Join(home, ".m2", "repository"), Kind: model.RootKindUserPackage},
+		{Path: filepath.Join(home, ".gradle", "caches", "modules-2", "files-2.1"), Kind: model.RootKindUserPackage},
 	}
 }

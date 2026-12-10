@@ -336,7 +336,7 @@ func build(schemaVersion string, in []Entry) (*Catalog, error) {
 
 // supportedSchemaVersions lists catalog schema versions the loader
 // accepts. v0.1.0 catalogs remain valid; they just cannot use "*".
-var supportedSchemaVersions = []string{"0.1.0", model.SchemaVersion}
+var supportedSchemaVersions = []string{"0.1.0", "0.2.0", model.SchemaVersion}
 
 func validateSchemaVersion(version string) error {
 	version = strings.TrimSpace(version)
@@ -357,6 +357,8 @@ func validateSchemaVersion(version string) error {
 // the scanner's normalized output.
 func normalizeName(ecosystem, name string) string {
 	switch ecosystem {
+	case "maven":
+		return strings.TrimSpace(name)
 	case "pypi":
 		return normalize.PyPI(name)
 	case "npm":

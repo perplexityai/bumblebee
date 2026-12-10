@@ -24,6 +24,7 @@ import (
 	"github.com/perplexityai/bumblebee/internal/ecosystem/editorext"
 	"github.com/perplexityai/bumblebee/internal/ecosystem/gomod"
 	"github.com/perplexityai/bumblebee/internal/ecosystem/homebrew"
+	"github.com/perplexityai/bumblebee/internal/ecosystem/maven"
 	"github.com/perplexityai/bumblebee/internal/ecosystem/mcp"
 	"github.com/perplexityai/bumblebee/internal/ecosystem/npm"
 	"github.com/perplexityai/bumblebee/internal/ecosystem/pnpm"
@@ -148,6 +149,10 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 	var findingsMu sync.Mutex
 	var packageRecordsSuppressed int
 	var suppressedMu sync.Mutex
+	// Cache enumeration runs outside the ordinary job queue. Cancel only its
+	// context when a sink fails, retaining the parent deadline/error semantics.
+	cacheCtx, cancelCache := context.WithCancel(ctx)
+	defer cancelCache()
 	var emitErr error
 	var emitErrMu sync.Mutex
 	setEmitErr := func(err error) {
@@ -159,6 +164,7 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 			emitErr = err
 		}
 		emitErrMu.Unlock()
+		cancelCache()
 	}
 	emit := func(r model.Record) {
 		// Prefer the root_kind derived from the configured Roots so we
@@ -399,6 +405,17 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 			return filepath.SkipDir
 		}
 		if d.IsDir() {
+			if manager, _ := maven.CacheRoot(path); manager != "" {
+				if enabled(model.EcosystemMaven) {
+					ms := &maven.Scanner{Emit: emit, Diag: diag, Excludes: cfg.Excludes}
+					n, err := ms.ScanCache(cacheCtx, path, cfg.BaseRecord)
+					filesConsidered += n
+					if err != nil && cacheCtx.Err() == nil {
+						diag("warn", path, err.Error())
+					}
+				}
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		base := d.Name()

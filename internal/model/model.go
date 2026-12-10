@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	SchemaVersion = "0.2.0"
+	SchemaVersion = "0.3.0"
 	ScannerName   = "bumblebee"
 
 	RecordTypePackage     = "package"
@@ -35,6 +35,7 @@ const (
 )
 
 const (
+	EcosystemMaven            = "maven"
 	EcosystemNPM              = "npm"
 	EcosystemPyPI             = "pypi"
 	EcosystemGo               = "go"
@@ -48,6 +49,7 @@ const (
 )
 
 var supportedEcosystems = map[string]struct{}{
+	EcosystemMaven:            {},
 	EcosystemNPM:              {},
 	EcosystemPyPI:             {},
 	EcosystemGo:               {},
@@ -61,6 +63,7 @@ var supportedEcosystems = map[string]struct{}{
 }
 
 var supportedEcosystemOrder = []string{
+	EcosystemMaven,
 	EcosystemNPM,
 	EcosystemPyPI,
 	EcosystemGo,

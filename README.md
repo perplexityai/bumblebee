@@ -40,6 +40,7 @@ know what they are looking for.
 | Yarn | `npm` | `yarn.lock` (Classic + Berry) |
 | Bun | `npm` | `bun.lock`; `bun.lockb` presence as diagnostic |
 | PyPI | `pypi` | `*.dist-info/METADATA`, `INSTALLER`, `direct_url.json`, `*.egg-info/PKG-INFO` |
+| Maven / Gradle | `maven` | Coordinate/file-name observations in `~/.m2/repository` and `~/.gradle/caches/modules-2/files-2.1`; cache presence, not a project dependency graph |
 | Go modules | `go` | `go.sum`, `go.mod` |
 | RubyGems | `rubygems` | `Gemfile.lock`, installed `*.gemspec` |
 | Composer | `packagist` | `composer.lock`, `vendor/composer/installed.json` |
@@ -50,6 +51,8 @@ know what they are looking for.
 | Homebrew | `homebrew` | Formula `INSTALL_RECEIPT.json` files and cask `.metadata` install markers |
 
 Per-ecosystem detail: [docs/inventory-sources.md](docs/inventory-sources.md).
+
+Output uses schema `0.3.0`; published schemas are in [docs/schema/v0.3.0](docs/schema/v0.3.0). Exposure catalogs with versions `0.1.0` and `0.2.0` remain supported.
 
 ## Install
 
@@ -174,7 +177,7 @@ Package record:
 {
   "record_type": "package",
   "record_id": "package:...",
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "scanner_name": "bumblebee",
   "scanner_version": "v0.1.1",
   "run_id": "9b1f0c2e4d5a6b7c8d9e0f1a2b3c4d5e",
@@ -219,7 +222,7 @@ Finding record (exposure-catalog match):
 {
   "record_type": "finding",
   "record_id": "finding:...",
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "scanner_name": "bumblebee",
   "scanner_version": "v0.1.1",
   "run_id": "3a8c7d1e9f0b2a4c6d8e0f1a2b3c4d5e",
@@ -263,7 +266,7 @@ declare `"versions": ["*"]` to match every version of the package:
 
 ```json
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "entries": [
     {
       "id": "advisory-2026-0042",
