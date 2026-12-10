@@ -147,8 +147,11 @@ optional for the other profiles. `--ecosystem` is repeatable and
 comma-separated. `--exposure-catalog` accepts a JSON file or a directory
 of `*.json` catalogs (merged non-recursively, all files must share
 `schema_version`). `--findings-only` requires `--exposure-catalog` and
-suppresses package records while keeping findings. `bumblebee scan --help`
-lists every flag.
+suppresses package records while keeping findings. `--quiet` (`-q`)
+suppresses routine `debug` and `info` diagnostics on stderr, including the
+final `scan complete:` line, while keeping `warn` and `error`. Records,
+`scan_summary` (including `diagnostics_count`), and exit codes are
+unchanged. `bumblebee scan --help` lists every flag.
 
 Schedulers can opt in to `--scan-lock-dir PATH` to prevent overlapping
 scans. Use a path in a directory controlled by the runner. Missing parent
