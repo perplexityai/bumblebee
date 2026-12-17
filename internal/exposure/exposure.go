@@ -9,7 +9,9 @@
 //
 // Matching is exact: a package record matches a catalog entry when
 // ecosystem and normalized name are equal and the package version equals
-// one of the catalog entry's versions. As of schema v0.2 an entry may
+// one of the catalog entry's versions. npm names are also compared
+// case-sensitively, because the registry treats legacy mixed-case names
+// such as "Orchestrator" as packages distinct from "orchestrator". As of schema v0.2 an entry may
 // instead declare versions ["*"], which matches every version of the
 // package (including records with no version). Version ranges, hash
 // matching, and integrity-based matching remain out of scope.
@@ -68,6 +70,10 @@ type Entry struct {
 
 	normalized string
 	anyVersion bool
+	// exactName is the trimmed package name for ecosystems whose
+	// registry names are case-sensitive (npm). Empty means the
+	// normalized name alone decides the match.
+	exactName string
 }
 
 // AnyVersion reports whether the entry matches every version of its
@@ -116,6 +122,9 @@ func (c *Catalog) MatchAll(r model.Record) []Match {
 	}
 	var out []Match
 	for _, e := range hits {
+		if e.exactName != "" && r.PackageName != "" && strings.TrimSpace(r.PackageName) != e.exactName {
+			continue
+		}
 		if e.anyVersion {
 			out = append(out, Match{Entry: e, Version: r.Version})
 			continue
@@ -324,6 +333,9 @@ func build(schemaVersion string, in []Entry) (*Catalog, error) {
 			}
 		}
 		e.normalized = normalizeName(e.Ecosystem, e.Package)
+		if e.Ecosystem == "npm" {
+			e.exactName = strings.TrimSpace(e.Package)
+		}
 		c.Entries = append(c.Entries, e)
 	}
 	for i := range c.Entries {
@@ -353,8 +365,9 @@ func validateSchemaVersion(version string) error {
 
 // normalizeName mirrors the per-ecosystem normalization used when
 // emitting package records so catalog entries written with the natural
-// package name (e.g. "Requests", "@TanStack/Query-Core") still match
-// the scanner's normalized output.
+// package name (e.g. "Requests") still match the scanner's normalized
+// output. npm entries are additionally checked against the record's
+// original-case name in MatchAll.
 func normalizeName(ecosystem, name string) string {
 	switch ecosystem {
 	case "pypi":

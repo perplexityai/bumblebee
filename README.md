@@ -284,6 +284,11 @@ values are rejected. Multiple catalog files can be loaded together by
 pointing `--exposure-catalog` at a directory; see the flag description
 above.
 
+npm package names match case-sensitively: the registry treats legacy
+mixed-case names such as `Orchestrator` as packages distinct from
+`orchestrator`. Other ecosystems match on the normalized name (PyPI
+per PEP 503, the rest case-insensitively).
+
 ### Sample exposure catalogs
 
 The [`threat_intel/`](threat_intel/) directory holds maintained exposure
