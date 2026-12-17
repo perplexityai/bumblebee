@@ -24,6 +24,14 @@ func TestStableIDGoldenValues(t *testing.T) {
 		t.Errorf("Record.StableID() = %q, want %q", got, wantPkg)
 	}
 
+	mixed := pkg
+	mixed.PackageName = "JSONStream"
+	mixed.NormalizedName = "jsonstream"
+	const wantMixed = "package:743fd091fd763d39e3aeeb5ce8804e94ff1048b18deeec0795bc3337b92d7723"
+	if got := mixed.StableID(); got != wantMixed {
+		t.Errorf("JSONStream StableID() = %q, want %q", got, wantMixed)
+	}
+
 	finding := Finding{
 		Profile:        ProfileBaseline,
 		FindingType:    FindingTypePackageExposure,
