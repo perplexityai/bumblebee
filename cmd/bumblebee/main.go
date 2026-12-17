@@ -295,6 +295,11 @@ func runScan(args []string) int {
 	if runErr != nil {
 		emitter.Diag("error", "", runErr.Error())
 	}
+	if res.TimedOut {
+		// The final "scan complete:" line is info-level and dropped by
+		// --quiet, so surface a timeout as a warn that quiet mode keeps.
+		emitter.Diag("warn", "", fmt.Sprintf("scan stopped at --max-duration %s before the walk finished; results are incomplete", o.maxDuration))
+	}
 
 	exitCode := 0
 	status := model.ScanStatusComplete

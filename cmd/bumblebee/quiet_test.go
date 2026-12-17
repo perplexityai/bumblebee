@@ -156,3 +156,29 @@ func TestRunScanQuietSilencesHeldScanLock(t *testing.T) {
 		t.Fatalf("quiet held-lock run: code=%d stderr=%q, want 0 and empty", code, quiet)
 	}
 }
+
+func TestRunScanQuietKeepsMaxDurationTimeoutWarning(t *testing.T) {
+	root := t.TempDir()
+	for i := 0; i < 50; i++ {
+		if err := os.MkdirAll(filepath.Join(root, "d", strings.Repeat("x", i+1)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := filepath.Join(t.TempDir(), "scan.ndjson")
+	args := []string{"--profile=deep", "--root=" + root, "--output=file",
+		"--output-file=" + out, "--max-duration=1ns", "-q"}
+
+	var code int
+	stderr := captureStderr(t, func() { code = runScan(args) })
+	if code != 0 {
+		t.Fatalf("quiet timed-out run exit code = %d, want 0; stderr: %s", code, stderr)
+	}
+	if !strings.Contains(stderr, "--max-duration") {
+		t.Fatalf("quiet timed-out run did not report the timeout; stderr: %q", stderr)
+	}
+	for _, level := range diagLevels(t, stderr) {
+		if level != "warn" {
+			t.Fatalf("quiet timed-out run printed a %s diagnostic; stderr: %s", level, stderr)
+		}
+	}
+}
