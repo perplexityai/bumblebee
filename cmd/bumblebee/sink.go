@@ -17,6 +17,7 @@ type sinkHTTPOpts struct {
 	AuthMode  string
 	TokenEnv  string
 	KeyEnv    string
+	KeyFile   string
 	Timeout   time.Duration
 	BatchSize int
 	AllowHTTP bool
@@ -52,7 +53,7 @@ func openSink(dest, filePath string, appendMode bool, h sinkHTTPOpts) (io.Writer
 		}
 		return f, f.Close, nil
 	case "http":
-		auth, err := buildHTTPAuth(h.AuthMode, h.TokenEnv, h.KeyEnv)
+		auth, err := buildHTTPAuth(h.AuthMode, h.TokenEnv, h.KeyEnv, h.KeyFile)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -74,13 +75,10 @@ func openSink(dest, filePath string, appendMode bool, h sinkHTTPOpts) (io.Writer
 	}
 }
 
-// buildHTTPAuth resolves the --http-auth mode plus its env-var-backed
-// credential into an output.HTTPAuth ready for the HTTP sink.
-//
-// Tokens and HMAC keys are read from environment variables rather than
-// CLI literals so credentials do not appear in `ps` or in any plist /
-// systemd unit-file commit history.
-func buildHTTPAuth(mode, tokenEnv, keyEnv string) (output.HTTPAuth, error) {
+func buildHTTPAuth(mode, tokenEnv, keyEnv, keyFile string) (output.HTTPAuth, error) {
+	if keyFile != "" && mode != "hmac-sha256" {
+		return output.HTTPAuth{}, fmt.Errorf("--http-hmac-key-file requires --http-auth=hmac-sha256")
+	}
 	switch mode {
 	case "", "none":
 		return output.HTTPAuth{Mode: "none"}, nil
@@ -94,8 +92,18 @@ func buildHTTPAuth(mode, tokenEnv, keyEnv string) (output.HTTPAuth, error) {
 		}
 		return output.HTTPAuth{Mode: "bearer", Token: tok}, nil
 	case "hmac-sha256":
+		if keyFile != "" {
+			if keyEnv != "" {
+				return output.HTTPAuth{}, fmt.Errorf("--http-hmac-key-env and --http-hmac-key-file are mutually exclusive")
+			}
+			key, err := readHMACKeyFile(keyFile)
+			if err != nil {
+				return output.HTTPAuth{}, err
+			}
+			return output.HTTPAuth{Mode: "hmac-sha256", HMACKey: key, TimestampHeader: "X-Inventory-Timestamp"}, nil
+		}
 		if keyEnv == "" {
-			return output.HTTPAuth{}, fmt.Errorf("--http-auth=hmac-sha256 requires --http-hmac-key-env")
+			return output.HTTPAuth{}, fmt.Errorf("--http-auth=hmac-sha256 requires --http-hmac-key-env or --http-hmac-key-file")
 		}
 		key := os.Getenv(keyEnv)
 		if key == "" {
