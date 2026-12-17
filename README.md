@@ -150,6 +150,13 @@ of `*.json` catalogs (merged non-recursively, all files must share
 suppresses package records while keeping findings. `bumblebee scan --help`
 lists every flag.
 
+Schedulers can opt in to `--scan-lock-dir PATH` to prevent overlapping
+scans. Use a path in a directory controlled by the runner. Missing parent
+directories are created with owner-only permissions. Bumblebee can recover
+its own lock when the recorded process no longer exists. If it cannot verify
+that a lock is stale, it skips the scan without opening the output sink.
+Other runners remain responsible for cleaning up their own directory locks.
+
 ## Output
 
 Records are NDJSON, one per line. Diagnostics go to stderr as NDJSON. Each
@@ -276,6 +283,11 @@ catalogs are still accepted (they cannot use `"*"`); unsupported future
 values are rejected. Multiple catalog files can be loaded together by
 pointing `--exposure-catalog` at a directory; see the flag description
 above.
+
+npm package names match case-sensitively: the registry treats legacy
+mixed-case names such as `Orchestrator` as packages distinct from
+`orchestrator`. Other ecosystems match on the normalized name (PyPI
+per PEP 503, the rest case-insensitively).
 
 ### Sample exposure catalogs
 

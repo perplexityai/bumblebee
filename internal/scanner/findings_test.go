@@ -323,6 +323,44 @@ func TestFindingEvidenceForAnyVersionEntry(t *testing.T) {
 	}
 }
 
+// TestNoFindingForDifferentCaseNPMName reproduces a lockfile entry for
+// the lowercase "orchestrator" scanned against an advisory for the
+// distinct legacy npm package "Orchestrator".
+func TestNoFindingForDifferentCaseNPMName(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "proj", "package-lock.json"),
+		`{"lockfileVersion": 1, "dependencies": {"orchestrator": {"version": "0.3.8"}}}`)
+
+	cat, err := exposure.Parse([]byte(`{"schema_version":"0.2.0","entries":[
+		{"id":"MAL-2025-28475","ecosystem":"npm","package":"Orchestrator","versions":["*"],"severity":"critical"}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Run(context.Background(), Config{
+		Profile:     model.ProfileDeep,
+		Roots:       []Root{{Path: root, Kind: model.RootKindDeepHome}},
+		MaxFileSize: 1 << 20,
+		Concurrency: 1,
+		Catalog:     cat,
+		BaseRecord: model.Record{
+			SchemaVersion:  model.SchemaVersion,
+			ScannerName:    model.ScannerName,
+			ScannerVersion: "test",
+			RunID:          "run-case",
+			ScanTime:       time.Now().UTC().Format(time.RFC3339Nano),
+		},
+		Emitter: output.New(&bytes.Buffer{}, &bytes.Buffer{}, "run-case"),
+	})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if res.FindingsEmitted != 0 {
+		t.Fatalf("findings=%d, want 0", res.FindingsEmitted)
+	}
+}
+
 // TestNoFindingWithoutCatalog verifies that with no catalog wired up,
 // the scanner emits no finding records at all.
 func TestNoFindingWithoutCatalog(t *testing.T) {
