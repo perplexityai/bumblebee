@@ -264,12 +264,22 @@ func (r Record) DedupKey() string {
 	return r.StableID()
 }
 
+// Legacy npm names differing only in case identify distinct packages.
+func identityName(ecosystem, name, normalized string) string {
+	if ecosystem == EcosystemNPM {
+		if exact := strings.TrimSpace(name); exact != "" {
+			return exact
+		}
+	}
+	return normalized
+}
+
 // StableID returns the canonical record_id for a package record.
 func (r Record) StableID() string {
 	return stableID(RecordTypePackage, []string{
 		r.Profile,
 		r.Ecosystem,
-		r.NormalizedName,
+		identityName(r.Ecosystem, r.PackageName, r.NormalizedName),
 		r.Version,
 		r.ProjectPath,
 		r.RootKind,
@@ -293,7 +303,7 @@ func (f Finding) StableID() string {
 		f.FindingType,
 		f.CatalogID,
 		f.Ecosystem,
-		f.NormalizedName,
+		identityName(f.Ecosystem, f.PackageName, f.NormalizedName),
 		f.Version,
 		f.RootKind,
 		f.ProjectPath,

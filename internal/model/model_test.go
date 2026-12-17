@@ -52,6 +52,27 @@ func TestStableIDGoldenValues(t *testing.T) {
 	}
 }
 
+func TestCaseSensitiveNPMIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		ecosystem, name string
+		distinct        bool
+	}{
+		{EcosystemNPM, "DemoLib", true},
+		{EcosystemNPM, "demolib", false},
+		{EcosystemNPM, "  demolib  ", false},
+		{EcosystemNPM, "", false},
+		{EcosystemPyPI, "DemoLib", false},
+	} {
+		r := Record{Ecosystem: tc.ecosystem, NormalizedName: "demolib"}
+		f := Finding{Ecosystem: tc.ecosystem, NormalizedName: "demolib"}
+		pkgID, findingID := r.StableID(), f.StableID()
+		r.PackageName, f.PackageName = tc.name, tc.name
+		if (r.StableID() != pkgID) != tc.distinct || (f.StableID() != findingID) != tc.distinct {
+			t.Errorf("%s %q: want distinct package and finding IDs = %t", tc.ecosystem, tc.name, tc.distinct)
+		}
+	}
+}
+
 // TestStableIDDeterministic asserts two equal records hash to the same id and
 // that distinct identity tuples produce distinct ids.
 func TestStableIDDeterministic(t *testing.T) {
