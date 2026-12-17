@@ -91,7 +91,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	entries, st := osv.Convert(records, opts)
 	catalog := osv.BuildCatalog(entries, opts, st)
 
-	data, err := json.MarshalIndent(catalog, "", "  ")
+	data, err := json.Marshal(catalog)
 	if err != nil {
 		return err
 	}

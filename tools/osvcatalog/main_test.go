@@ -52,6 +52,9 @@ func TestRunFromZip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if bytes.Count(data, []byte("\n")) != 1 || !bytes.HasSuffix(data, []byte("\n")) {
+		t.Fatalf("expected compact single-line JSON with trailing newline, got %q", string(data))
+	}
 	var cat struct {
 		SchemaVersion string `json:"schema_version"`
 		Comment       string `json:"_comment"`
