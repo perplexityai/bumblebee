@@ -54,7 +54,9 @@ func (s *Scanner) ScanLockfile(path string, base model.Record) error {
 		r.SourceType = "yarn-lockfile"
 		r.SourceFile = path
 		if directs != nil {
-			d := directs[e.name]
+			// package.json keys dependencies by the declared name, which
+			// for an npm alias is the alias rather than the package.
+			d := directs[e.declaredName]
 			r.DirectDependency = &d
 		}
 		r.Confidence = "high"
@@ -119,8 +121,13 @@ func loadDirectDeps(path string, maxSize int64, diag func(level, path, msg strin
 }
 
 type yarnEntry struct {
-	name    string
-	version string
+	// name is the installed package. For an npm alias descriptor
+	// ("alias@npm:pkg@range") it is the alias target, not the alias.
+	name string
+	// declaredName is the name the first descriptor declares, which is
+	// the key the project's package.json uses for the dependency.
+	declaredName string
+	version      string
 }
 
 func parseYarnLock(data []byte) []yarnEntry {
@@ -146,11 +153,15 @@ func parseYarnLock(data []byte) []yarnEntry {
 			}
 			flush()
 			header := strings.TrimSuffix(raw, ":")
-			name := nameFromYarnHeader(header)
-			if name == "__metadata" {
+			declared := nameFromYarnHeader(header)
+			if declared == "__metadata" {
 				continue
 			}
-			cur = &yarnEntry{name: name}
+			name := declared
+			if target := npmAliasTarget(header, declared); target != "" {
+				name = target
+			}
+			cur = &yarnEntry{name: name, declaredName: declared}
 			continue
 		}
 		if cur == nil {
@@ -231,6 +242,46 @@ func nameFromYarnHeader(header string) string {
 		return header[:at]
 	}
 	return header
+}
+
+// npmAliasTarget returns the aliased package name when the first descriptor
+// in header is an npm alias, and "" otherwise. Both lockfile formats write
+// an alias as "<alias>@npm:<package>@<range>":
+//
+//	"string-width-cjs@npm:string-width@^4.2.0, string-width@^4.1.0":
+//	"string-width-cjs@npm:string-width@^4.2.0, string-width@npm:^4.1.0":
+//
+// The entry's version belongs to <package>, so that is the name to record.
+// A plain Berry descriptor such as "lodash@npm:^4.17.0" has no package name
+// after "npm:" and is not an alias.
+func npmAliasTarget(header, declared string) string {
+	desc := strings.TrimLeft(strings.TrimSpace(header), "\"'")
+	if !strings.HasPrefix(desc, declared+"@npm:") {
+		return ""
+	}
+	spec := desc[len(declared)+len("@npm:"):]
+	if i := strings.Index(spec, ", "); i >= 0 {
+		spec = spec[:i]
+	}
+	spec = strings.TrimRight(spec, "\"'")
+	start := 0
+	if strings.HasPrefix(spec, "@") {
+		// Scoped target: the version separator follows "@scope/name".
+		slash := strings.IndexByte(spec, '/')
+		if slash < 0 {
+			return ""
+		}
+		start = slash
+	}
+	at := strings.IndexByte(spec[start:], '@')
+	if at <= 0 {
+		return ""
+	}
+	target := spec[:start+at]
+	if strings.ContainsAny(target, " ^~<>=|*") {
+		return ""
+	}
+	return target
 }
 
 func unquote(s string) string {

@@ -212,3 +212,81 @@ __metadata:
 		t.Errorf("lodash: %+v", out[0])
 	}
 }
+
+func TestNpmAliasTarget(t *testing.T) {
+	cases := []struct{ header, want string }{
+		{`"string-width-cjs@npm:string-width@^4.2.0"`, "string-width"},
+		{`"string-width-cjs@npm:string-width@^4.2.0", "string-width@^1.0.2 || 2 || 3 || 4", string-width@^4.1.0`, "string-width"},
+		{`"string-width-cjs@npm:string-width@^4.2.0, string-width@npm:^4.1.0"`, "string-width"},
+		{`"my-query@npm:@tanstack/query-core@^5.0.0"`, "@tanstack/query-core"},
+		{`"@scope/alias@npm:@tanstack/query-core@^5.0.0"`, "@tanstack/query-core"},
+		// Not aliases.
+		{`"lodash@npm:^4.17.0"`, ""},
+		{`"@tanstack/query-core@npm:5.0.0"`, ""},
+		{`"foo@npm:>=1, <2"`, ""},
+		{`"foo@npm:^1.0.0, bar@^2.0.0"`, ""},
+		{`lodash@^4.17.0`, ""},
+	}
+	for _, c := range cases {
+		header := c.header
+		if g := npmAliasTarget(header, nameFromYarnHeader(header)); g != c.want {
+			t.Errorf("npmAliasTarget(%q) = %q, want %q", header, g, c.want)
+		}
+	}
+}
+
+// An npm alias entry carries the version of the aliased package, and yarn
+// merges it with the package's own descriptors. The record must name the
+// installed package; otherwise string-width@4.2.3 is reported as
+// "string-width-cjs" and an exposure catalog entry for string-width
+// never matches. The direct-dependency lookup still uses the alias,
+// which is the key package.json declares.
+func TestScanLockfile_NpmAliasRecordsTargetPackage(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"classic", `# yarn lockfile v1
+
+"string-width-cjs@npm:string-width@^4.2.0", string-width@^4.1.0:
+  version "4.2.3"
+  resolved "https://registry.yarnpkg.com/string-width/-/string-width-4.2.3.tgz"
+  integrity sha512-sw
+`},
+		{"berry", `__metadata:
+  version: 8
+  cacheKey: 10c0
+
+"string-width-cjs@npm:string-width@^4.2.0, string-width@npm:^4.1.0":
+  version: 4.2.3
+  resolution: "string-width@npm:4.2.3"
+  checksum: 10c0/abc
+  languageName: node
+  linkType: hard
+`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "yarn.lock")
+			if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			pj := `{"dependencies":{"string-width-cjs":"npm:string-width@^4.2.0"}}`
+			if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(pj), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var out []model.Record
+			s := &Scanner{MaxFileSize: 1 << 20, Emit: func(r model.Record) { out = append(out, r) }}
+			if err := s.ScanLockfile(path, model.Record{}); err != nil {
+				t.Fatal(err)
+			}
+			if len(out) != 1 {
+				t.Fatalf("want 1 record, got %d: %+v", len(out), out)
+			}
+			r := out[0]
+			if r.PackageName != "string-width" || r.NormalizedName != "string-width" || r.Version != "4.2.3" {
+				t.Errorf("got name=%q normalized=%q version=%q, want string-width 4.2.3", r.PackageName, r.NormalizedName, r.Version)
+			}
+			if r.DirectDependency == nil || !*r.DirectDependency {
+				t.Errorf("DirectDependency = %v, want true (declared via the alias)", r.DirectDependency)
+			}
+		})
+	}
+}
