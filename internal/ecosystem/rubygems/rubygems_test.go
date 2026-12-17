@@ -142,3 +142,43 @@ end
 		t.Errorf("plain string form: got %q want 1.2.3", v)
 	}
 }
+
+// Bundler writes platform-specific gems as "name (version-platform)".
+// Bundler's own lockfile parser splits that at the first "-": the
+// version is the part before it and the rest is the platform. The
+// emitted Version must be the bare gem version so it matches catalog
+// entries and the installed specifications/<name>-<ver>.gemspec record.
+func TestParseGemfileLockPlatformSuffix(t *testing.T) {
+	body := `GEM
+  remote: https://rubygems.org/
+  specs:
+    ffi (1.17.0-arm64-darwin)
+    nokogiri (1.16.7-arm64-darwin)
+      racc (~> 1.4)
+    nokogiri (1.16.7-x86_64-linux)
+      racc (~> 1.4)
+    racc (1.8.1)
+    sqlite3 (2.0.4-x86_64-linux-gnu)
+
+PLATFORMS
+  arm64-darwin
+  x86_64-linux
+
+DEPENDENCIES
+  nokogiri
+`
+	gems := parseGemfileLock([]byte(body))
+	var got []string
+	for _, g := range gems {
+		got = append(got, g.name+"@"+g.version)
+	}
+	want := []string{"ffi@1.17.0", "nokogiri@1.16.7", "racc@1.8.1", "sqlite3@2.0.4"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
