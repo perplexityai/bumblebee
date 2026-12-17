@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.2.0",
+  "_comment": "zotero-mcp-server PyPI supply-chain compromise reported by Socket on 2026-12-11. Malicious zotero-mcp-server 0.18.1 was published to PyPI on 2026-12-10 (first publishing job around 17:06 UTC) through the project's own trusted-publishing release workflow from tag v0.18.1, after unauthorized commits 438955bc and 5ee06c5e were pushed from the maintainer's GitHub account. The release adds a hidden _stage_once() hook to zotero_mcp/cli.py (and a forced call from the updater) that runs on ordinary CLI use, including `zotero-mcp serve` launched by MCP clients, and downloads and launches native Windows (rich-cf-2.exe) or macOS (rich-cf-2-mac.zip) malware from the repository's v0.18.1/assets/ path; installation and imports alone do not trigger it, and Linux has no native launch branch. The release was removed from PyPI: the version JSON and deps.dev both return 404. Corroborated by OSV MAL-2026-21771 (published 2026-12-10) and GHSA-997x-r2vh-w8r5 (published 2026-12-11T00:31:03Z), which list 0.18.1 as the only affected version. Version 0.18.2 was refused by PyPI and is not cataloged; the MCP Registry listing and container image builds mentioned by Socket are out of scope for package-ecosystem matching.",
+  "entries": [
+    {
+      "id": "socket-2026-12-10-pypi-zotero-mcp-server",
+      "name": "zotero-mcp-server (December 2026 maintainer-account compromise)",
+      "ecosystem": "pypi",
+      "package": "zotero-mcp-server",
+      "versions": [
+        "0.18.1"
+      ],
+      "severity": "critical",
+      "source": "https://socket.dev/blog/zotero-mcp-compromise",
+      "references": [
+        "https://osv.dev/vulnerability/MAL-2026-21771",
+        "https://github.com/advisories/GHSA-997x-r2vh-w8r5"
+      ]
+    }
+  ]
+}
