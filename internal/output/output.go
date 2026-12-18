@@ -35,6 +35,7 @@ type Emitter struct {
 	records io.Writer
 	diags   io.Writer
 	runID   string
+	quiet   bool
 
 	mu   sync.Mutex
 	enc  *json.Encoder
@@ -55,6 +56,16 @@ func New(records, diags io.Writer, runID string) *Emitter {
 		denc:    json.NewEncoder(diags),
 		seen:    make(map[string]struct{}),
 	}
+}
+
+// SetQuiet suppresses routine (debug- and info-level) diagnostics on the
+// diagnostics writer. Warn, error, and any unrecognized level are still
+// emitted. Suppressed diagnostics are still counted in Diagnostics, so
+// scan_summary.diagnostics_count is the same with or without quiet mode.
+func (e *Emitter) SetQuiet(quiet bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.quiet = quiet
 }
 
 // ObservePackage reserves the package record's dedupe slot and returns the
@@ -132,6 +143,9 @@ func (e *Emitter) Diag(level, path, msg string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.Diagnostics++
+	if e.quiet && isRoutineLevel(level) {
+		return
+	}
 	d := model.Diagnostic{
 		RecordType: model.RecordTypeDiagnostic,
 		RunID:      e.runID,
@@ -159,4 +173,15 @@ func (e *Emitter) SinkStats() SinkStats {
 		return s.Stats()
 	}
 	return SinkStats{}
+}
+
+// isRoutineLevel reports whether a diagnostic level is routine noise that
+// quiet mode drops. Unknown levels are not routine, so a new or misspelled
+// level is never hidden by accident.
+func isRoutineLevel(level string) bool {
+	switch level {
+	case "debug", "info":
+		return true
+	}
+	return false
 }

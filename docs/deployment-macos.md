@@ -361,6 +361,8 @@ not abort the scan.
    (LaunchAgent) or `sudo launchctl bootstrap system /Library/LaunchDaemons/...plist`.
 2. Trigger one run: `launchctl kickstart -k gui/$(id -u)/com.example.bumblebee.baseline`.
 3. Check the stderr log for the final `scan complete:` info diagnostic.
+   If the job runs with `--quiet`, that line is suppressed and stderr is
+   empty on a clean run; rely on the `scan_summary` record in step 4.
 4. Confirm the receiver saw a `record_type=scan_summary` line with
    `status=complete` for the new `run_id`. That marker is what your
    pipeline should key on to promote the run to current state — see
