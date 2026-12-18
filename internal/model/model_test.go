@@ -24,6 +24,14 @@ func TestStableIDGoldenValues(t *testing.T) {
 		t.Errorf("Record.StableID() = %q, want %q", got, wantPkg)
 	}
 
+	mixed := pkg
+	mixed.PackageName = "JSONStream"
+	mixed.NormalizedName = "jsonstream"
+	const wantMixed = "package:743fd091fd763d39e3aeeb5ce8804e94ff1048b18deeec0795bc3337b92d7723"
+	if got := mixed.StableID(); got != wantMixed {
+		t.Errorf("JSONStream StableID() = %q, want %q", got, wantMixed)
+	}
+
 	finding := Finding{
 		Profile:        ProfileBaseline,
 		FindingType:    FindingTypePackageExposure,
@@ -49,6 +57,27 @@ func TestStableIDGoldenValues(t *testing.T) {
 	const wantDiag = "diagnostic:88df9c032dda50d857e9d8809e20379c6dc8ff3f58746d9b8c93d489e648b4e3"
 	if got := diag.StableID(); got != wantDiag {
 		t.Errorf("Diagnostic.StableID() = %q, want %q", got, wantDiag)
+	}
+}
+
+func TestCaseSensitiveNPMIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		ecosystem, name string
+		distinct        bool
+	}{
+		{EcosystemNPM, "DemoLib", true},
+		{EcosystemNPM, "demolib", false},
+		{EcosystemNPM, "  demolib  ", false},
+		{EcosystemNPM, "", false},
+		{EcosystemPyPI, "DemoLib", false},
+	} {
+		r := Record{Ecosystem: tc.ecosystem, NormalizedName: "demolib"}
+		f := Finding{Ecosystem: tc.ecosystem, NormalizedName: "demolib"}
+		pkgID, findingID := r.StableID(), f.StableID()
+		r.PackageName, f.PackageName = tc.name, tc.name
+		if (r.StableID() != pkgID) != tc.distinct || (f.StableID() != findingID) != tc.distinct {
+			t.Errorf("%s %q: want distinct package and finding IDs = %t", tc.ecosystem, tc.name, tc.distinct)
+		}
 	}
 }
 

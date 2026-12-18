@@ -163,6 +163,11 @@ Tuple fields per record type:
 - **scan_summary**: the run terminator payload.
 - **diagnostic**: `(level, path, message)`.
 
+For npm packages and findings, the name component uses the trimmed,
+case-sensitive `package_name` when available, otherwise `normalized_name`.
+This changes IDs for legacy mixed-case npm names only. The emitted
+`normalized_name` stays lowercase.
+
 Receivers can rely on `record_id` as a dedupe key within a single run
 and as a stable join key across runs that observed the same identity
 tuple. Each record type exposes a `StableID()` method in
