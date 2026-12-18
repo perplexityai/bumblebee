@@ -158,6 +158,7 @@ scans. Use a path in a directory controlled by the runner. Missing parent
 directories are created with owner-only permissions. Bumblebee can recover
 its own lock when the recorded process no longer exists. If it cannot verify
 that a lock is stale, it skips the scan without opening the output sink.
+Skipped scans exit 0 and print a message to stderr even with `--quiet`.
 Other runners remain responsible for cleaning up their own directory locks.
 
 ## Output

@@ -208,11 +208,7 @@ func runScan(args []string) int {
 			return 2
 		}
 		if release == nil {
-			// A held lock is a routine outcome for overlapping
-			// scheduled runs (exit 0), so treat it like info.
-			if !o.quiet {
-				fmt.Fprintln(os.Stderr, "another Bumblebee run holds the scan lock; skipping")
-			}
+			fmt.Fprintln(os.Stderr, "another Bumblebee run holds the scan lock; skipping")
 			return 0
 		}
 		defer release()
