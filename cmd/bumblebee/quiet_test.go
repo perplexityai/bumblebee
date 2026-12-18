@@ -138,7 +138,7 @@ func TestRunScanQuietDropsRoutineDiagnosticsOnly(t *testing.T) {
 	}
 }
 
-func TestRunScanQuietSilencesHeldScanLock(t *testing.T) {
+func TestRunScanQuietKeepsScanLockSkip(t *testing.T) {
 	lock := filepath.Join(t.TempDir(), "scan.lock")
 	if err := os.Mkdir(lock, 0o700); err != nil {
 		t.Fatal(err)
@@ -151,9 +151,11 @@ func TestRunScanQuietSilencesHeldScanLock(t *testing.T) {
 	if code != 0 || !strings.Contains(loud, "holds the scan lock") {
 		t.Fatalf("default held-lock run: code=%d stderr=%q", code, loud)
 	}
-	quiet := captureStderr(t, func() { code = runScan(append(args, "-q")) })
-	if code != 0 || quiet != "" {
-		t.Fatalf("quiet held-lock run: code=%d stderr=%q, want 0 and empty", code, quiet)
+	for _, flag := range []string{"--quiet", "-q"} {
+		quiet := captureStderr(t, func() { code = runScan(append(args, flag)) })
+		if code != 0 || quiet != loud {
+			t.Fatalf("%s held-lock run: code=%d stderr=%q, want 0 and %q", flag, code, quiet, loud)
+		}
 	}
 }
 
