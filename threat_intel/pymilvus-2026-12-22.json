@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.2.0",
+  "_comment": "PyMilvus PyPI supply-chain compromise reported by Socket on 2026-12-22. Malicious pymilvus 3.0.6, the official Python SDK for the Milvus vector database, was published to PyPI on 2026-12-22 at 07:24:24 UTC through the project's existing GitHub Actions trusted-publishing release workflow, after a commit from the project's sre-ci-robot account prepended 163 lines of credential-stealing code to pymilvus/__init__.py. The payload runs on import in a background daemon thread and targets process and PID 1 environment variables, AWS, Azure, Kubernetes, Git, GitLab, HashiCorp Vault, shell history, and AI-tool (Claude Code, OpenAI Codex, Gemini CLI, OpenCode, OpenClaw) credentials, exfiltrating gzip-compressed JSON over plain HTTP to 131.162.125.176:8080/collect. Version 3.0.5 (2026-12-15) is clean. The release was removed from PyPI: the version JSON returns 404, while deps.dev still records publishedAt 2026-12-22T07:24:25Z. Corroborated by OSV MAL-2026-22228 (published 2026-12-22T12:13:05Z) and GHSA-3qrm-jmpj-x547 (published 2026-12-22T12:30:47Z), which list 3.0.6 as the only affected version.",
+  "entries": [
+    {
+      "id": "socket-2026-12-22-pypi-pymilvus",
+      "name": "pymilvus (December 2026 release-pipeline compromise)",
+      "ecosystem": "pypi",
+      "package": "pymilvus",
+      "versions": [
+        "3.0.6"
+      ],
+      "severity": "critical",
+      "source": "https://socket.dev/blog/pymilvus-compromise",
+      "references": [
+        "https://osv.dev/vulnerability/MAL-2026-22228",
+        "https://github.com/advisories/GHSA-3qrm-jmpj-x547"
+      ]
+    }
+  ]
+}
