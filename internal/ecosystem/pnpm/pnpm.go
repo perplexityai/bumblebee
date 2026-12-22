@@ -605,28 +605,49 @@ func splitPnpmLockKey(key string) (name, version string) {
 	if i := strings.IndexByte(key, '('); i >= 0 {
 		key = key[:i]
 	}
-	// v9 unquoted plain form: name@ver
-	if at := strings.LastIndexByte(key, '@'); at > 0 {
-		candName := key[:at]
-		candVer := key[at+1:]
-		// Confirm version starts with a digit-ish or v-prefix.
-		if looksLikeVersion(candVer) {
-			return candName, candVer
-		}
-	}
-	// v5 legacy: name/version. For scoped, last slash separates version.
+
+	var nameEnd, verStart int
 	if strings.HasPrefix(key, "@") {
-		// @scope/pkg/version
-		parts := strings.SplitN(key, "/", 3)
-		if len(parts) == 3 {
-			return parts[0] + "/" + parts[1], parts[2]
+		// Scoped: @scope/pkg@ver or @scope/pkg/ver (v5 legacy).
+		slash1 := strings.IndexByte(key, '/')
+		if slash1 <= 1 {
+			return "", ""
+		}
+		rest := key[slash1+1:]
+		at := strings.IndexByte(rest, '@')
+		slash2 := strings.IndexByte(rest, '/')
+		switch {
+		case at > 0 && (slash2 < 0 || at < slash2):
+			nameEnd = slash1 + 1 + at
+			verStart = nameEnd + 1
+		case slash2 > 0:
+			nameEnd = slash1 + 1 + slash2
+			verStart = nameEnd + 1
+		default:
+			return "", ""
 		}
 	} else {
-		if i := strings.LastIndexByte(key, '/'); i > 0 {
-			return key[:i], key[i+1:]
+		// Unscoped: pkg@ver or pkg/ver (v5 legacy).
+		at := strings.IndexByte(key, '@')
+		slash := strings.IndexByte(key, '/')
+		switch {
+		case at > 0 && (slash < 0 || at < slash):
+			nameEnd = at
+			verStart = at + 1
+		case slash > 0:
+			nameEnd = slash
+			verStart = slash + 1
+		default:
+			return "", ""
 		}
 	}
-	return "", ""
+
+	candName := key[:nameEnd]
+	candVer := stripPeerSuffix(key[verStart:])
+	if !looksLikeVersion(candVer) || strings.ContainsAny(candVer, "/\\") {
+		return "", ""
+	}
+	return candName, candVer
 }
 
 func looksLikeVersion(v string) bool {
@@ -637,7 +658,7 @@ func looksLikeVersion(v string) bool {
 	if c >= '0' && c <= '9' {
 		return true
 	}
-	if c == 'v' || c == 'V' {
+	if (c == 'v' || c == 'V') && len(v) > 1 && v[1] >= '0' && v[1] <= '9' {
 		return true
 	}
 	return false
