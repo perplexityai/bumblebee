@@ -22,6 +22,14 @@ func TestSplitPnpmLockKey(t *testing.T) {
 		{"@scope/pkg@1.2.3", "@scope/pkg", "1.2.3"},
 		{"/lodash/4.17.21", "lodash", "4.17.21"},
 		{"/@scope/pkg/1.2.3", "@scope/pkg", "1.2.3"},
+		{"/ts-node/10.9.1_typescript@4.9.4", "ts-node", "10.9.1"},
+		{"/@babel/preset-env/7.20.2_@babel+core@7.20.5", "@babel/preset-env", "7.20.2"},
+		{"/string_decoder/1.3.0_react@18.2.0", "string_decoder", "1.3.0"},
+		{"/styled-components/5.3.6_abc123def456", "styled-components", "5.3.6"},
+		{"/foo@1.2.3_react@18.2.0", "foo", "1.2.3"},
+		{"/@scope/pkg@1.2.3_peer@4.5.6", "@scope/pkg", "1.2.3"},
+		{"my-pkg@https://codeload.github.com/org/repo/tar.gz/deadbeef", "", ""},
+		{"github.com/org/repo/deadbeef", "", ""},
 		{"", "", ""},
 	}
 	for _, c := range cases {
@@ -293,5 +301,58 @@ packages:
 	}
 	if out[0].DirectDependency != nil {
 		t.Errorf("expected DirectDependency nil, got %v", *out[0].DirectDependency)
+	}
+}
+
+func TestScanLockfile_V5PeerSuffixAndTarballFallback(t *testing.T) {
+	dir := t.TempDir()
+	lock := filepath.Join(dir, "pnpm-lock.yaml")
+	body := `lockfileVersion: 5.4
+
+dependencies:
+  ts-node: 10.9.1_typescript@4.9.4
+
+packages:
+
+  /ts-node/10.9.1_typescript@4.9.4:
+    resolution: {integrity: sha512-aaa}
+
+  /@babel/preset-env/7.20.2_@babel+core@7.20.5:
+    resolution: {integrity: sha512-bbb}
+
+  my-pkg@https://codeload.github.com/org/repo/tar.gz/deadbeef:
+    resolution: {tarball: https://codeload.github.com/org/repo/tar.gz/deadbeef}
+    name: my-pkg
+    version: 1.2.3
+`
+	if err := os.WriteFile(lock, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out []model.Record
+	s := &Scanner{MaxFileSize: 1 << 20, Emit: func(r model.Record) { out = append(out, r) }}
+	if err := s.ScanLockfile(lock, model.Record{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 3 {
+		t.Fatalf("want 3 records, got %d: %+v", len(out), out)
+	}
+	byName := map[string]model.Record{}
+	for _, r := range out {
+		byName[r.PackageName] = r
+	}
+	tsNode, ok := byName["ts-node"]
+	if !ok || tsNode.Version != "10.9.1" {
+		t.Fatalf("ts-node record = %+v (ok=%v), want version 10.9.1", tsNode, ok)
+	}
+	if tsNode.DirectDependency == nil || !*tsNode.DirectDependency {
+		t.Errorf("ts-node DirectDependency = %v, want true", tsNode.DirectDependency)
+	}
+	babel, ok := byName["@babel/preset-env"]
+	if !ok || babel.Version != "7.20.2" {
+		t.Errorf("@babel/preset-env record = %+v (ok=%v), want version 7.20.2", babel, ok)
+	}
+	tarPkg, ok := byName["my-pkg"]
+	if !ok || tarPkg.Version != "1.2.3" {
+		t.Errorf("my-pkg record = %+v (ok=%v), want version 1.2.3", tarPkg, ok)
 	}
 }
